@@ -6,7 +6,7 @@ import type {ChatSession, Advisor} from '../../types/chat/chat.ts';
 import ChatSessionList from '../../components/chat/ChatSessionList.tsx';
 import AdvisorList from '../../components/chat/AdvisorList.tsx';
 import './ChatDashboardPage.css';
-import {useNavigate} from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
 const ChatDashboardPage: React.FC = () => {
     const { user } = useAuth();
@@ -17,10 +17,11 @@ const ChatDashboardPage: React.FC = () => {
     const [selectedAdvisor, setSelectedAdvisor] = useState<Advisor | null>(null);
     const [selectedSession, setSelectedSession] = useState<ChatSession | null>(null);
     const [isLoading, setIsLoading] = useState(true);
+    const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
     useEffect(() => {
         if (!user) {
-            navigate('/login');
+            navigate("/login");
             return;
         }
         loadInitialData();
@@ -33,7 +34,6 @@ const ChatDashboardPage: React.FC = () => {
                 chatService.getChatSessions(),
                 chatService.getAvailableAdvisors()
             ]);
-
             setSessions(sessionsData);
             setAdvisors(advisorsData);
         } catch (error) {
@@ -45,6 +45,7 @@ const ChatDashboardPage: React.FC = () => {
 
     const handleSelectAdvisor = (advisor: Advisor) => {
         setSelectedAdvisor(advisor);
+        setMobileSidebarOpen(false);
 
         // Prüfen ob bereits eine Session existiert
         const existingSession = sessions.find(s => s.advisorId === advisor.id);
@@ -65,10 +66,19 @@ const ChatDashboardPage: React.FC = () => {
         }
     };
 
+    const handleSelectSession = (session: ChatSession) => {
+        const advisor = advisors.find(a => a.id === session.advisorId);
+        if (advisor) {
+            setSelectedAdvisor(advisor);
+            setSelectedSession(session);
+            setMobileSidebarOpen(false);
+        }
+    };
+
     const handleBackToSessions = () => {
         setSelectedAdvisor(null);
         setSelectedSession(null);
-        loadInitialData(); // Daten aktualisieren
+        loadInitialData();
     };
 
     if (isLoading) {
@@ -85,23 +95,51 @@ const ChatDashboardPage: React.FC = () => {
     return (
         <div className="chat-dashboard">
             <div className="chat-container">
+                {/* Mobile Toggle Button */}
+                <button
+                    className="mobile-sidebar-toggle"
+                    onClick={() => setMobileSidebarOpen(!mobileSidebarOpen)}
+                >
+                    <i className="fas fa-bars"></i>
+                </button>
+
                 {/* Sidebar */}
-                <div className="chat-sidebar">
+                <div className={`chat-sidebar ${mobileSidebarOpen ? 'mobile-open' : ''}`}>
                     <div className="sidebar-header">
-                        <h1>Nachrichten</h1>
+                        <div className="header-top">
+                            <h1>Nachrichten</h1>
+                            <button
+                                className="mobile-close"
+                                onClick={() => setMobileSidebarOpen(false)}
+                            >
+                                <i className="fas fa-times"></i>
+                            </button>
+                        </div>
                         <div className="view-tabs">
                             <button
                                 className={`tab ${activeView === 'sessions' ? 'active' : ''}`}
                                 onClick={() => setActiveView('sessions')}
                             >
-                                Chats
+                                <i className="fas fa-comments"></i>
+                                <span>Chats</span>
                             </button>
                             <button
                                 className={`tab ${activeView === 'advisors' ? 'active' : ''}`}
                                 onClick={() => setActiveView('advisors')}
                             >
-                                Berater
+                                <i className="fas fa-user-md"></i>
+                                <span>Berater</span>
                             </button>
+                        </div>
+
+                        {/* Search Bar */}
+                        <div className="search-container">
+                            <i className="fas fa-search"></i>
+                            <input
+                                type="text"
+                                placeholder="Suchen..."
+                                className="search-input"
+                            />
                         </div>
                     </div>
 
@@ -109,13 +147,7 @@ const ChatDashboardPage: React.FC = () => {
                         {activeView === 'sessions' ? (
                             <ChatSessionList
                                 sessions={sessions}
-                                onSelectSession={(session) => {
-                                    const advisor = advisors.find(a => a.id === session.advisorId);
-                                    if (advisor) {
-                                        setSelectedAdvisor(advisor);
-                                        setSelectedSession(session);
-                                    }
-                                }}
+                                onSelectSession={handleSelectSession}
                             />
                         ) : (
                             <AdvisorList
@@ -133,6 +165,7 @@ const ChatDashboardPage: React.FC = () => {
                             advisor={selectedAdvisor}
                             session={selectedSession}
                             onBack={handleBackToSessions}
+                            onMobileMenuToggle={() => setMobileSidebarOpen(true)}
                         />
                     ) : (
                         <div className="chat-welcome">
@@ -145,6 +178,13 @@ const ChatDashboardPage: React.FC = () => {
                                         : 'Wählen Sie einen Berater für die Kommunikation aus.'
                                     }
                                 </p>
+                                <button
+                                    className="start-chat-btn"
+                                    onClick={() => setActiveView('advisors')}
+                                >
+                                    <i className="fas fa-plus"></i>
+                                    Neuen Chat starten
+                                </button>
                             </div>
                         </div>
                     )}
